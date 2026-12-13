@@ -161,6 +161,7 @@ function collect() {
     doc_date: $id('docDate').value,
     items,
     terms: {
+      lines: readTermLines(),
       delivery_type: $id('tc-delivery-type').value,
       delivery_days: $id('tc-delivery').value,
       delivery_custom: $id('tc-delivery-custom').value,
@@ -194,6 +195,7 @@ function fill(q, { asCopy = false, ref = null } = {}) {
     row.querySelector('.item-incgst').value = it.inc_gst ?? '';
   }
   const t = q.terms || {};
+  loadTermLines(t.lines);
   $id('tc-delivery-type').value = t.delivery_type || 'Days from PO';
   if (t.delivery_days != null) $id('tc-delivery').value = t.delivery_days;
   $id('tc-delivery-custom').value = t.delivery_custom || '';
@@ -257,17 +259,6 @@ async function save({ auto = false } = {}) {
 
 $id('qa-save').addEventListener('click', () => save());
 
-// The generator hides #app-container while html2pdf renders and shows it again when done.
-function pdfFinished() {
-  const box = $id('app-container');
-  return new Promise((resolve) => {
-    const check = () => box.style.display !== 'none';
-    const obs = new MutationObserver(() => { if (check()) { obs.disconnect(); clearTimeout(t); resolve(); } });
-    const t = setTimeout(() => { obs.disconnect(); resolve(); }, 60000);
-    obs.observe(box, { attributes: true, attributeFilter: ['style'] });
-  });
-}
-
 // Start a new document with the next reference number, keeping the current
 // contents so a similar document can be made quickly.
 async function advanceToNextRef() {
@@ -283,15 +274,21 @@ async function advanceToNextRef() {
   toast(`${issued} downloaded. Next document number: ${$id('refNo').value}`, 'success', 6000);
 }
 
-// Download PDF = save + the generator's existing PDF logic (unchanged), then move
-// on to the next reference number for new documents.
+// Advance new documents only after the PDF has been generated successfully.
 const originalDownloadPDF = window.downloadPDF;
 window.downloadPDF = async function () {
-  try { await save({ auto: true }); } catch { /* never block the PDF */ }
-  const done = pdfFinished();
-  const result = originalDownloadPDF.apply(this, arguments);
-  if (!state.openedSaved) done.then(advanceToNextRef);
-  return result;
+  const button = document.querySelector('.btn-pdf');
+  if (button.disabled) return;
+  button.disabled = true;
+  try {
+    try { await save({ auto: true }); } catch { /* never block the PDF */ }
+    await originalDownloadPDF();
+    if (!state.openedSaved) await advanceToNextRef();
+  } catch (error) {
+    toast('Could not complete PDF export. ' + errorMessage(error), 'error');
+  } finally {
+    button.disabled = false;
+  }
 };
 
 /* ---------------- Saved documents ---------------- */

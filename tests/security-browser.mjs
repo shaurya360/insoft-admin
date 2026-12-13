@@ -1,17 +1,16 @@
 // Isolated quotation fixture. No live accounts, database or customer records.
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import http from 'node:http';
 import path from 'node:path';
 const read = p => readFileSync(p,'utf8');
 const headers = Object.fromEntries(JSON.parse(read('vercel.json')).headers[0].headers.map(({key,value})=>[key,value]));
 const html = read('dist/quotation.html').replace(/<script [^>]*src="js\/(?:pwa|config|pages\/quotation)\.js"[^>]*><\/script>/g,'')
-  .replace(/<link[^>]*>/g,'').replace('</body>','<img data-html2canvas-ignore="true" src="/hold"><script src="/check.js"></script></body>');
+  .replace(/<link(?![^>]*href="css\/)[^>]*>/g,'').replace('</body>','<script src="/check.js"></script></body>');
 const test = `
-window.addEventListener('DOMContentLoaded',async () => {
+window.addEventListener('load',async () => {
   try {
-    window.onload();
-    window.onload=null;
+    document.documentElement.classList.remove('auth-pending');
     const get = s=>document.querySelector(s);
     const set = (s,v)=>{get(s).value=v; get(s).dispatchEvent(new Event('input',{bubbles:true}));};
     if (!window.supabase?.createClient || !window.html2pdf) throw Error('CDN loading');
@@ -24,22 +23,85 @@ window.addEventListener('DOMContentLoaded',async () => {
     if (document.querySelectorAll('.item-name').length!==2) throw Error('Add');
     get('.btn-remove').click();
     if (document.querySelectorAll('.item-name').length!==1) throw Error('Remove');
-    document.title='PDF pending';
-    const pdf = await html2pdf().from(get('#table-body').closest('table')).outputPdf('blob');
-    if (!pdf.size) throw Error('PDF');
-    document.title='PASS';
-  } catch (e) {document.title='Failed '+e.message;}
+    parent.document.title='Single PDF pending';
+    const area = get('#print-area');
+    const lines=()=>Array.from(area.querySelectorAll('.terms p'),p=>p.textContent);
+    if(lines().length!==4) throw Error('Default terms');
+    get('.term-line .remove-term').click();
+    set('.term-line:nth-child(2) textarea','Dispatch: 3 working days');
+    get('#add-term').click();
+    set('.term-line:last-child textarea','Warranty <standard> & support');
+    const saved=JSON.parse(JSON.stringify(readTermLines()));
+    loadTermLines(saved);
+    generatePreview();
+    if(lines()[0]!=='1. Dispatch: 3 working days' || lines()[3]!=='4. Warranty <standard> & support') throw Error('Terms round trip');
+    get('.term-line:nth-child(2) button').click();
+    set('#tc-delivery','4');
+    if(!lines()[0].includes('4 day')) throw Error('Restore automatic delivery');
+    get('.term-line:first-child button:last-child').click();
+    if(lines().length!==5) throw Error('Restore removed term');
+    const longText='Service agreement '.repeat(500).trim();
+    set('.term-line:last-child textarea',longText);
+    const fullText=quotationSheets(area).flatMap(page=>Array.from(page.querySelectorAll('.terms p'),p=>p.textContent)).join('');
+    if(fullText!==lines().join('')) throw Error('Long custom terms');
+    for(const button of document.querySelectorAll('.remove-term')) button.click();
+    if(!get('.terms').hidden || !get('#out-valid').parentElement.hidden) throw Error('Hide terms');
+    loadTermLines();
+    generatePreview();
+    const single = await quotationPDF(area);
+    if (single.getNumberOfPages() !== 1) throw Error('Short document');
+    parent.document.title='Building rows';
+    set('#clientName','Example Company');
+    set('#clientAddress','Example office, New Delhi');
+    for(let n=1;n<45;n++) addItem();
+    const names = Array.from(document.querySelectorAll('.item-name'),(field,n)=>{
+      field.value='Product '+(n+1)+(n%3===0?' with a multi-line description, technical details, installation and support services':'');
+      field.closest('.input-row').querySelector('.item-exgst').value='15000';
+      return field.value;
+    });
+    generatePreview();
+    const pages=quotationSheets(area);
+    const printed=pages.flatMap(p=>Array.from(p.querySelectorAll('tbody tr'),r=>r.cells[1].textContent));
+    if(JSON.stringify(printed)!==JSON.stringify(names)) throw Error('Missing or duplicate rows');
+    if(pages.some(p=>p.querySelector('tbody') && !p.querySelector('thead'))) throw Error('Missing header');
+    for(const part of ['tfoot','.terms','.sign-off']){
+      if(pages.filter(p=>p.querySelector(part)).length!==1) throw Error('Count '+part);
+    }
+    parent.document.title='Rendering '+pages.length+' pages';
+    const pdf=await quotationPDF(area);
+    if(pages.length<3 || pdf.getNumberOfPages()!==pages.length) throw Error('Page count');
+    const blob=pdf.output('blob');
+    if(!blob.size) throw Error('PDF');
+    await fetch('/sample',{method:'POST',body:blob});
+    set('.item-name','Long item '.repeat(450));
+    const long=quotationSheets(area).flatMap(p=>Array.from(p.querySelectorAll('tbody tr'),r=>r.cells[1].textContent)).join('');
+    if(long!=='Long item '.repeat(450)+names.slice(1).join('')) throw Error('Long description');
+    parent.document.title='PASS';
+  } catch (e) {parent.document.title='Failed '+e.message;}
   fetch('/done');
 });`;
 let release;
 const server = http.createServer((req,res)=>{
+  if(req.url==='/sample' && req.method==='POST'){
+    const chunks=[];
+    req.on('data',b=>chunks.push(b));
+    req.on('end',()=>{
+      mkdirSync('.local-build',{recursive:true});
+      writeFileSync('.local-build/quotation-test.pdf',Buffer.concat(chunks));
+      res.end();
+    });
+    return;
+  }
+  if(['/css/app.css','/css/quotation.css'].includes(req.url))return res.writeHead(200,{'Content-Type':'text/css'}).end(read('dist'+req.url));
   if(req.url==='/hold') {
-    const timer=setTimeout(()=>res.end(),12000);
+    const timer=setTimeout(()=>res.end(),24000);
     release=()=>{clearTimeout(timer);res.end();};
     return;
   }
   if(req.url==='/done') {release?.(); return res.end();}
-  if(req.url==='/') return res.writeHead(200,{...headers,'Content-Type':'text/html; charset=utf-8'}).end(html);
+  if(req.url==='/') return res.writeHead(200,{'Content-Type':'text/html'}).end('<!doctype html><title>Waiting</title><iframe width="1100" height="900" src="/quote"></iframe><img src="/hold">');
+  if(req.url==='/quote') return res.writeHead(200,{'Content-Type':'text/html; charset=utf-8',
+    'Content-Security-Policy':headers['Content-Security-Policy'].replace("frame-ancestors 'none'","frame-ancestors 'self'")}).end(html);
   if(req.url==='/check.js') return res.writeHead(200,{'Content-Type':'application/javascript'}).end(test);
   if(req.url==='/js/quotation-generator.js') return res.writeHead(200,{'Content-Type':'application/javascript'}).end(read('dist/js/quotation-generator.js'));
   if(req.url==='/logo.jpg') return res.writeHead(200,{'Content-Type':'image/jpeg'}).end(readFileSync('logo.jpg'));
