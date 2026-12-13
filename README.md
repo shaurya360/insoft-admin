@@ -246,3 +246,14 @@ To rotate the key (for example, if it was shared by mistake), run the SQL in the
 Run `npm run build`, then `node tests/security.test.mjs`. On Windows, `node tests/security-browser.mjs` checks the quotation preview and PDF in Edge using the pinned CDN files. Register new public assets in `scripts/public-files.mjs`. For library updates, change both the HTML integrity attributes and the script hashes in `vercel.json`.
 
 Deploy the updated web build and headers together. Users with old sessions will need to sign in again. Replace the bound Google Apps Script with `google-sheets/VendorSync.gs` separately. Keep spreadsheet editors restricted to trusted users with export access. Review employee access before changing shared record permissions.
+
+## Emailing quotations and purchase orders
+
+The email dialog generates a PDF in memory. It does not save the document, advance the reference or send email. Save first to keep a copy in INSOFT. The device share option appears only when the browser reports PDF sharing support. Select the email app and verify the attachment and recipient. The two download options open a compose window and require attaching the downloaded file manually. They put the entered email fields into a compose URL, so avoid sensitive details in those fields on shared devices.
+
+### Optional Gmail web drafts
+
+1. In Google Cloud enable Gmail API, configure OAuth consent and create a Web application client. Add the exact JavaScript origins used by INSOFT, including http://localhost:5173 for local testing. When using external testing mode, add each intended Google account as a test user.
+2. Configure the gmail.compose scope. Google grants draft management and send permission together. The app only calls the drafts.create endpoint. Use device sharing if you do not want to grant this permission.
+3. Set GOOGLE_CLIENT_ID in .env and the hosting environment to the public client ID. Never put a client secret or mailbox password in browser configuration. Restart the server or rebuild the site.
+4. Choose Create Gmail draft with PDF and select the Google account. Review the draft in that account before sending. Authorization tokens are used for the current request and are not written to app storage. Google may require verification for wider external use.

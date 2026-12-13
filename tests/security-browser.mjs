@@ -50,6 +50,36 @@ window.addEventListener('load',async () => {
     generatePreview();
     const single = await quotationPDF(area);
     if (single.getNumberOfPages() !== 1) throw Error('Short document');
+    const {emailDocument,composeURL}=await import('/js/quotation-email.js');
+    const fields={to:'example+demo@example.com',subject:'Quote & GST',body:'First line\\nNext line'};
+    const url=new URL(composeURL(fields,true));
+    if(url.searchParams.get('to')!==fields.to || url.searchParams.get('su')!==fields.subject ||
+       url.searchParams.get('body')!==fields.body || !composeURL(fields,false).startsWith('mailto:')) throw Error('Email fields');
+    window.APP_CONFIG={GOOGLE_CLIENT_ID:'mock'};
+    let accountPrompt, draftBody, shared;
+    window.google={accounts:{oauth2:{initTokenClient:options=>({requestAccessToken:params=>{
+      accountPrompt=params.prompt;
+      options.callback({access_token:'mock'});
+    }})}}};
+    const realFetch=window.fetch;
+    window.fetch=async (url,options)=>{
+      if(url!=='https://gmail.googleapis.com/gmail/v1/users/me/drafts') throw Error('Unexpected endpoint');
+      draftBody=JSON.parse(options.body);
+      return {ok:true};
+    };
+    Object.defineProperties(navigator,{canShare:{value:()=>true},share:{value:data=>{shared=data;}}});
+    emailDocument({type:'Quotation',reference:'TEST/001',makePDF:async()=>single});
+    await new Promise(resolve=>setTimeout(resolve,10));
+    get('.email-options input').value=fields.to;
+    const buttons=get('.email-actions').querySelectorAll('button');
+    await buttons[0].onclick();
+    await buttons[1].onclick();
+    window.fetch=realFetch;
+    if(shared.files[0].type!=='application/pdf' || !shared.files[0].size || accountPrompt!=='select_account') throw Error('Share or account choice');
+    const mime=atob(draftBody.message.raw.replaceAll('-','+').replaceAll('_','/'));
+    if(!mime.includes('To: '+fields.to) || !mime.includes('filename="Quotation_TEST_001.pdf"') ||
+       !mime.includes('JVBERi0') || !get('.email-options a')) throw Error('PDF attachment');
+    get('.modal [data-close]').click();
     parent.document.title='Building rows';
     set('#clientName','Example Company');
     set('#clientAddress','Example office, New Delhi');
@@ -103,6 +133,7 @@ const server = http.createServer((req,res)=>{
   if(req.url==='/quote') return res.writeHead(200,{'Content-Type':'text/html; charset=utf-8',
     'Content-Security-Policy':headers['Content-Security-Policy'].replace("frame-ancestors 'none'","frame-ancestors 'self'")}).end(html);
   if(req.url==='/check.js') return res.writeHead(200,{'Content-Type':'application/javascript'}).end(test);
+  if(['/js/quotation-email.js','/js/ui.js'].includes(req.url))return res.writeHead(200,{'Content-Type':'application/javascript'}).end(read('dist'+req.url));
   if(req.url==='/js/quotation-generator.js') return res.writeHead(200,{'Content-Type':'application/javascript'}).end(read('dist/js/quotation-generator.js'));
   if(req.url==='/logo.jpg') return res.writeHead(200,{'Content-Type':'image/jpeg'}).end(readFileSync('logo.jpg'));
   res.writeHead(404).end();

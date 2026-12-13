@@ -52,4 +52,11 @@ dialog.modal p { margin: 0; }
 
 .btn-save { background: #28a745; color: white; }
 .btn-save:hover { background: #218838; }
+#qa-email { background: #1057ac; color: white; }
+#qa-email:disabled { opacity: .6; }
+.email-options { display: grid; gap: 12px; }
+.email-options label { display: grid; gap: 5px; }
+.email-options .email-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.email-options [role=status] { overflow-wrap: anywhere; }
+.email-options textarea.input { min-height: 140px; resize: vertical; }
 .btn-save:disabled { opacity: .6; cursor: wait; }

@@ -8,6 +8,7 @@ import {
   loadingBlock, emptyState, setLoading, debounce,
 } from '../ui.js';
 import { fetchClients, fetchVendors, openClientForm, openVendorForm } from '../entities.js';
+import { emailDocument } from '../quotation-email.js';
 
 await requireUser();
 let clients = [];
@@ -32,6 +33,18 @@ $id('qa-logout').addEventListener('click', async () => {
   logout();
 });
 $id('qa-saved').addEventListener('click', openSavedList);
+function updateEmailLabel() {
+  $id('qa-email').textContent = isPO() ? 'Email Purchase Order' : 'Email Quotation';
+}
+$id('docType').addEventListener('change', updateEmailLabel);
+$id('qa-email').addEventListener('click', () => {
+  generatePreview();
+  emailDocument({
+    type: isPO() ? 'Purchase Order' : 'Quotation',
+    reference: $id('refNo').value.trim(),
+    makePDF: () => quotationPDF($id('print-area')),
+  });
+});
 
 function setStatus() {
   $id('qa-status').textContent = state.id
@@ -372,3 +385,5 @@ renderPartyStatus();
 generatePreview();
 setStatus();
 document.body.dataset.qaReady = '1';
+updateEmailLabel();
+$id('qa-email').disabled = false;
