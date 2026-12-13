@@ -1,4 +1,5 @@
 import { sb, safeNext } from '../supabase.js';
+import { recordActivity } from '../session.js';
 import { setLoading, errorMessage } from '../ui.js';
 
 const params = new URLSearchParams(location.search);
@@ -17,6 +18,7 @@ const { data } = await sb.auth.getSession();
 if (data.session) {
   const { data: role } = await sb.rpc('my_role');
   if (role) {
+    recordActivity();
     location.replace(next);
   } else {
     await sb.auth.signOut();
@@ -54,6 +56,7 @@ form.addEventListener('submit', async (e) => {
       showError('This account has not been given access to this app.');
       return;
     }
+    recordActivity();
     location.replace(next);
   } catch (err) {
     showError(errorMessage(err));

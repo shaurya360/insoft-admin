@@ -2,7 +2,7 @@
 // Makes the app installable on phones and shows a friendly page when offline.
 // It deliberately caches NOTHING except the offline page: client, vendor and money
 // data always come live from the server and are never stored on the device.
-const CACHE = 'insoft-offline-v1';
+const CACHE = 'insoft-offline-v2';
 const OFFLINE_URL = 'offline.html';
 
 self.addEventListener('install', (event) => {

@@ -41,6 +41,7 @@ function setStatus() {
 
 $id('app-container').addEventListener('input', () => { state.dirty = true; setStatus(); });
 $id('app-container').addEventListener('change', () => { state.dirty = true; setStatus(); });
+window.addEventListener('session-ending', () => { state.dirty = false; });
 window.addEventListener('beforeunload', (e) => {
   if (state.dirty) { e.preventDefault(); e.returnValue = ''; }
 });

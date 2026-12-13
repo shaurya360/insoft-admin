@@ -349,7 +349,10 @@ function openNewRecord(kind, partyId = null) {
       ${amountField('total', K.total, { required: true })}
       <div class="field"><label class="req" for="txn">Transaction date</label><input class="input" type="date" id="txn" name="txn" value="${todayISO()}"></div>
       <div class="field"><label for="due">Due date</label><input class="input" type="date" id="due" name="due"></div>
-      <div></div>
+      <div class="field">
+        <label for="dueDays">Days from transaction date</label>
+        <input class="input" type="number" id="dueDays" name="dueDays" min="0" step="1" inputmode="numeric" placeholder="e.g. 45">
+      </div>
       ${amountField('initial', kind === 'payables' ? 'Initial payment (optional)' : 'Initial amount received (optional)')}
       <div class="field" data-initial-date hidden><label for="initialDate">${kind === 'payables' ? 'Payment' : 'Receipt'} date</label><input class="input" type="date" id="initialDate" name="initialDate" value="${todayISO()}"></div>
       <div class="field span-2"><label for="notes">Notes</label><textarea class="input" id="notes" name="notes" maxlength="2000" rows="2"></textarea></div>
@@ -383,6 +386,28 @@ function openNewRecord(kind, partyId = null) {
     form.querySelector('[data-initial-date]').hidden = !form.initial.value.trim();
   });
 
+  // Date inputs use UTC midnight, so each calendar day is exactly 24 hours here.
+  const dayMs = 86400000;
+  let useDays = false;
+  function syncDueDate() {
+    const start = form.txn.valueAsNumber;
+    if (useDays) {
+      const days = form.dueDays.valueAsNumber;
+      const end = start + days * dayMs;
+      if (Number.isInteger(days) && days >= 0 && end <= Date.UTC(9999, 11, 31)) {
+        form.due.valueAsNumber = end;
+      } else {
+        form.due.value = '';
+      }
+    } else {
+      const days = (form.due.valueAsNumber - start) / dayMs;
+      form.dueDays.value = days >= 0 ? days : '';
+    }
+  }
+  form.dueDays.addEventListener('input', () => { useDays = true; syncDueDate(); });
+  form.due.addEventListener('input', () => { useDays = false; syncDueDate(); });
+  form.txn.addEventListener('input', syncDueDate);
+
   const err = form.querySelector('[data-error]');
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -396,6 +421,9 @@ function openNewRecord(kind, partyId = null) {
     if (!description) return fail('Enter a description or reference.', form.description);
     if (!total || Number.isNaN(total) || total <= 0) return fail('Enter a valid total amount greater than zero (up to 2 decimals).', form.total);
     if (!form.txn.value) return fail('Enter the transaction date.', form.txn);
+    if (!form.dueDays.validity.valid || (form.dueDays.value && !form.due.value)) {
+      return fail('Enter a whole number of days from zero up to a valid due date.', form.dueDays);
+    }
     if (form.due.value && form.due.value < form.txn.value) return fail('Due date cannot be before the transaction date.', form.due);
     if (Number.isNaN(initial) || (initial !== null && initial < 0)) return fail('Enter a valid initial amount.', form.initial);
     if (initial && toPaise(initial) > toPaise(total)) return fail(`The initial amount cannot be more than the total (${inr(total)}).`, form.initial);

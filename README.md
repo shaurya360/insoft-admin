@@ -17,7 +17,7 @@ Vendors and clients are stored once and shared by all three features.
 | Frontend | Plain HTML, CSS and JavaScript modules, no framework | Matches the existing generator, so it runs unchanged. No build toolchain to maintain. |
 | Data | Supabase Postgres | One central database |
 | Login | Supabase Auth (email + password), single admin, no signup page | |
-| Security | Row Level Security on every table, plus an `app_admins` allow-list | Hiding pages is not security; the database itself refuses everyone else |
+| Security | Row Level Security on every table, plus an `app_users` role list | Hiding pages is not security; the database itself refuses everyone else |
 | Hosting | Any static host (Vercel config included) | No server to run |
 
 ```
@@ -121,7 +121,7 @@ Pages use JavaScript modules, so open them through this server rather than as `f
 3. In **Settings → Environment Variables**, add `SUPABASE_URL` and `SUPABASE_ANON_KEY`, then deploy.
 4. In Supabase, open **Authentication → URL Configuration** and set **Site URL** to your Vercel URL. Password recovery emails use it.
 
-Any other static host also works: run `npm run build` and upload the contents of `dist/`.
+On other static hosts, deploy only `dist/` and configure the response headers from `vercel.json` on the host.
 
 ---
 
@@ -172,7 +172,7 @@ Security:
 
 ## 4. Using the app
 
-- **Login.** Email and password. Sessions persist across refreshes; logging out from any page ends the session. Internal pages redirect to the login page, then back to the page you asked for.
+- **Login.** Email and password. Sessions persist across refreshes. The browser signs out after 10 days without activity across tabs and warns two minutes before expiry. Using the app restarts the 10-day window. This is a client-side timeout. Internal pages redirect to the login page, then back to the page you asked for.
 - **Dashboard.** Vendor count, client count, outstanding payable and outstanding receivable (all live totals), plus the next balances due.
 - **Money Manager**
   - **Add New Vendor / Add New Client** buttons at the top. Vendors and clients can also be added while creating a record.
@@ -240,3 +240,9 @@ To rotate the key (for example, if it was shared by mistake), run the SQL in the
 - **Browser-side filtering in the Money Manager.** Its lists are loaded in full (paged past the 1,000-row API limit) and filtered in the browser. This is fast for thousands of records; for far larger volumes it would need server-side paging.
 - **Unescaped item names in the preview.** The original generator inserts item names into the preview without HTML-escaping. That code was deliberately left unchanged. It only affects what you type yourself.
 - **CDN dependencies.** Fonts and libraries (Supabase JS, html2pdf) load from CDNs, so you need internet access.
+
+## Security rollout
+
+Run `npm run build`, then `node tests/security.test.mjs`. On Windows, `node tests/security-browser.mjs` checks the quotation preview and PDF in Edge using the pinned CDN files. Register new public assets in `scripts/public-files.mjs`. For library updates, change both the HTML integrity attributes and the script hashes in `vercel.json`.
+
+Deploy the updated web build and headers together. Users with old sessions will need to sign in again. Replace the bound Google Apps Script with `google-sheets/VendorSync.gs` separately. Keep spreadsheet editors restricted to trusted users with export access. Review employee access before changing shared record permissions.

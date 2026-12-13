@@ -14,12 +14,12 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <script src="js/pwa.js" defer></script>
     <title>INSOFT TECHNOLOGY - Quotation Generator</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" integrity="sha384-Yv5O+t3uE3hunW8uyrbpPW3iw6/5/Y7HitWJBLgqfMoA36NogMmy+8wWZMpn3HWc" crossorigin="anonymous"></script>
     <!-- Admin integration (auth, shared clients/vendors, saving) -->
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" href="css/app.css">
     <link rel="stylesheet" href="css/quotation.css">
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
     <script src="js/config.js"></script>
     <script type="module" src="js/pages/quotation.js"></script>
     <style>
@@ -233,7 +233,7 @@
 
     <!-- ADMIN TOP BAR (hidden when printing) -->
     <header class="qa-bar" id="qa-bar">
-        <a class="qa-brand" href="dashboard.html"><img src="logo.jpg" alt="" onerror="this.style.display='none'"><span>INSOFT Admin<small>Quotation Generator</small></span></a>
+        <a class="qa-brand" href="dashboard.html"><img src="logo.jpg" alt=""><span>INSOFT Admin<small>Quotation Generator</small></span></a>
         <span class="qa-status" id="qa-status"></span>
         <a class="btn" href="dashboard.html" id="qa-dashboard"></a>
         <button type="button" class="btn" id="qa-saved"></button>
@@ -248,7 +248,7 @@
         <div style="background: #eef2f7; padding: 15px; border-radius: 6px; margin-bottom: 20px; border: 1px solid #d0d7de;">
             <div class="input-group" style="margin-bottom: 0;">
                 <label style="font-size: 14px; color: #0056b3;">Select Document Type</label>
-                <select id="docType" onchange="generatePreview()" style="font-weight: bold; background: white;">
+                <select id="docType" style="font-weight: bold; background: white;">
                     <option value="QUOTATION" selected>Quotation</option>
                     <option value="PURCHASE ORDER">Purchase Order</option>
                 </select>
@@ -260,11 +260,11 @@
         <div style="display: flex; gap: 15px;">
             <div class="input-group large">
                 <label>Company / Person Name (Optional)</label>
-                <input type="text" id="clientName" placeholder="e.g. Spice Money Ltd" oninput="generatePreview()">
+                <input type="text" id="clientName" placeholder="e.g. Spice Money Ltd">
             </div>
             <div class="input-group large">
                 <label>Address (Optional)</label>
-                <input type="text" id="clientAddress" placeholder="e.g. Noida, Uttar Pradesh, India" oninput="generatePreview()">
+                <input type="text" id="clientAddress" placeholder="e.g. Noida, Uttar Pradesh, India">
             </div>
         </div>
         <div class="qa-party-status" id="qa-party-status"></div>
@@ -274,18 +274,18 @@
             <!-- Dynamic rows will be added here -->
         </div>
 
-        <button class="btn-add" onclick="addItem()">+ Add Product</button>
+        <button class="btn-add">+ Add Product</button>
 
         <!-- Meta Inputs -->
         <h3>Document Details</h3>
         <div style="display: flex; gap: 15px;">
             <div class="input-group">
                 <label>Ref No.</label>
-                <input type="text" id="refNo" oninput="generatePreview()">
+                <input type="text" id="refNo">
             </div>
             <div class="input-group">
                 <label>Date</label>
-                <input type="date" id="docDate" oninput="generatePreview()">
+                <input type="date" id="docDate">
             </div>
         </div>
 
@@ -295,30 +295,30 @@
             <!-- Delivery Terms -->
             <div class="input-group">
                 <label>Delivery Terms</label>
-                <select id="tc-delivery-type" onchange="toggleDeliveryFields(); generatePreview()">
+                <select id="tc-delivery-type">
                     <option value="Days from PO" selected>Days from PO</option>
                     <option value="Custom">Custom Message</option>
                 </select>
             </div>
             <div class="input-group" id="tc-delivery-days-group">
                 <label>Delivery Time (Days)</label>
-                <input type="number" id="tc-delivery" value="1" min="0" oninput="generatePreview()">
+                <input type="number" id="tc-delivery" value="1" min="0">
             </div>
             <div class="input-group large" id="tc-delivery-custom-group" style="display: none;">
                 <label>Custom Delivery Terms</label>
-                <input type="text" id="tc-delivery-custom" placeholder="e.g. Immediate / Ex-Stock / 2-3 Weeks" oninput="generatePreview()">
+                <input type="text" id="tc-delivery-custom" placeholder="e.g. Immediate / Ex-Stock / 2-3 Weeks">
             </div>
 
             <!-- Quotation Validity -->
             <div class="input-group">
                 <label>Quotation Validity (Days)</label>
-                <input type="number" id="tc-validity" value="7" min="0" oninput="generatePreview()">
+                <input type="number" id="tc-validity" value="7" min="0">
             </div>
 
             <!-- Payment Terms -->
             <div class="input-group">
                 <label>Payment Terms</label>
-                <select id="tc-payment-type" onchange="togglePaymentFields(); generatePreview()">
+                <select id="tc-payment-type">
                     <option value="Advanced payment">Advanced payment</option>
                     <option value="On Delivery" selected>On Delivery</option>
                     <option value="Days from delivery">Days from delivery</option>
@@ -327,19 +327,19 @@
             </div>
             <div class="input-group" id="tc-payment-days-group" style="display: none;">
                 <label>Days from Delivery</label>
-                <input type="number" id="tc-payment-days" value="15" min="1" oninput="generatePreview()">
+                <input type="number" id="tc-payment-days" value="15" min="1">
             </div>
             <div class="input-group large" id="tc-payment-custom-group" style="display: none;">
                 <label>Custom Payment Terms</label>
-                <input type="text" id="tc-payment-custom" placeholder="e.g. 50% Advance, 50% on Delivery" oninput="generatePreview()">
+                <input type="text" id="tc-payment-custom" placeholder="e.g. 50% Advance, 50% on Delivery">
             </div>
         </div>
 
         <div class="action-buttons">
             <button class="btn-save" id="qa-save" type="button">Save</button>
-            <button class="btn-preview" onclick="generatePreview()">Force Refresh Preview</button>
-            <button class="btn-print" onclick="window.print()">Print Document</button>
-            <button class="btn-pdf" onclick="downloadPDF()">Download PDF</button>
+            <button class="btn-preview">Force Refresh Preview</button>
+            <button class="btn-print">Print Document</button>
+            <button class="btn-pdf">Download PDF</button>
         </div>
     </div>
 
@@ -348,7 +348,7 @@
         <div id="print-area">
             <div class="header-container">
                 <div class="company-branding">
-                    <img src="logo.jpg" alt="Company Logo" class="company-logo" onerror="this.style.display='none'">
+                    <img src="logo.jpg" alt="Company Logo" class="company-logo">
                     
                     <div class="company-info">
                         <h1>INSOFT TECHNOLOGY</h1>
@@ -428,253 +428,6 @@
     </div>
 
     <!-- JAVASCRIPT LOGIC -->
-    <script>
-        let itemCount = 0;
-
-        window.onload = () => {
-            const today = new Date();
-            document.getElementById('docDate').value = today.toISOString().split('T')[0];
-
-            // Auto-increment serial number starting from 001
-            let lastSerial = localStorage.getItem('insoft_last_serial');
-            let nextSerialNum = lastSerial ? parseInt(lastSerial) + 1 : 1;
-            let paddedSerial = String(nextSerialNum).padStart(3, '0');
-
-            document.getElementById('refNo').value = `INS/${today.getFullYear()}/${paddedSerial}`;
-
-            addItem();
-            toggleDeliveryFields();
-            togglePaymentFields();
-            generatePreview();
-        };
-
-        function toggleDeliveryFields() {
-            const type = document.getElementById('tc-delivery-type').value;
-            const daysGroup = document.getElementById('tc-delivery-days-group');
-            const customGroup = document.getElementById('tc-delivery-custom-group');
-
-            if (type === 'Custom') {
-                daysGroup.style.display = 'none';
-                customGroup.style.display = 'flex';
-            } else {
-                daysGroup.style.display = 'flex';
-                customGroup.style.display = 'none';
-            }
-        }
-
-        function togglePaymentFields() {
-            const type = document.getElementById('tc-payment-type').value;
-            const daysGroup = document.getElementById('tc-payment-days-group');
-            const customGroup = document.getElementById('tc-payment-custom-group');
-
-            daysGroup.style.display = 'none';
-            customGroup.style.display = 'none';
-
-            if (type === 'Days from delivery') {
-                daysGroup.style.display = 'flex';
-            } else if (type === 'Custom') {
-                customGroup.style.display = 'flex';
-            }
-        }
-
-        function formatCurrency(num) {
-            return "₹" + parseFloat(num).toLocaleString('en-IN', {
-                minimumFractionDigits: 0,
-                maximumFractionDigits: 2
-            });
-        }
-
-        function formatDate(dateInput) {
-            if (!dateInput) return "";
-            const options = { year: 'numeric', month: 'long', day: 'numeric' };
-            return new Date(dateInput).toLocaleDateString('en-US', options);
-        }
-
-        function addItem() {
-            itemCount++;
-            const container = document.getElementById('items-container');
-            
-            const row = document.createElement('div');
-            row.className = 'input-row';
-            row.id = `row-${itemCount}`;
-
-            row.innerHTML = `
-                <div class="input-group large" style="margin-bottom:0;">
-                    <label>Product Description</label>
-                    <input type="text" class="item-name" placeholder="e.g. MacBook Air 13&quot;" oninput="generatePreview()">
-                </div>
-                <div class="input-group" style="margin-bottom:0;">
-                    <label>Qty</label>
-                    <input type="number" class="item-qty" value="1" min="1" oninput="generatePreview()">
-                </div>
-                <div class="input-group" style="margin-bottom:0;">
-                    <label>Price (Ex. GST)</label>
-                    <input type="number" class="item-exgst" placeholder="0.00" oninput="calculateGST(this, 'ex')">
-                </div>
-                <div class="input-group" style="margin-bottom:0;">
-                    <label>Price (Inc. GST)</label>
-                    <input type="number" class="item-incgst" placeholder="0.00" oninput="calculateGST(this, 'inc')">
-                </div>
-                <button class="btn-remove" onclick="removeItem(${itemCount})">X</button>
-            `;
-            container.appendChild(row);
-        }
-
-        function removeItem(id) {
-            const row = document.getElementById(`row-${id}`);
-            row.remove();
-            generatePreview();
-        }
-
-        function calculateGST(element, type) {
-            const row = element.closest('.input-row');
-            const exInput = row.querySelector('.item-exgst');
-            const incInput = row.querySelector('.item-incgst');
-
-            if (type === 'ex') {
-                const exValue = parseFloat(exInput.value);
-                if (!isNaN(exValue)) {
-                    incInput.value = (exValue * 1.18).toFixed(2);
-                } else {
-                    incInput.value = '';
-                }
-            } else if (type === 'inc') {
-                const incValue = parseFloat(incInput.value);
-                if (!isNaN(incValue)) {
-                    exInput.value = (incValue / 1.18).toFixed(2);
-                } else {
-                    exInput.value = '';
-                }
-            }
-            generatePreview();
-        }
-
-        function generatePreview() {
-            const cName = document.getElementById('clientName').value.trim();
-            const cAddress = document.getElementById('clientAddress').value.trim();
-            const clientBlock = document.getElementById('out-client-block');
-            const nameEl = document.getElementById('out-client-name');
-            const addressEl = document.getElementById('out-client-address');
-
-            const docType = document.getElementById('docType').value;
-            document.getElementById('out-doctitle').innerText = docType;
-
-            if (docType === 'PURCHASE ORDER') {
-                document.getElementById('out-greeting-text').innerText = "Please process the following order items as per our commercial terms:";
-            } else {
-                document.getElementById('out-greeting-text').innerText = "Thank you for your interest in our services. Based on our discussions, please find our commercial proposal below:";
-            }
-
-            if (cName === "" && cAddress === "") {
-                clientBlock.style.display = 'none';
-            } else {
-                clientBlock.style.display = 'block';
-                nameEl.innerText = cName;
-                nameEl.style.display = cName ? 'block' : 'none';
-                addressEl.innerText = cAddress;
-                addressEl.style.display = cAddress ? 'block' : 'none';
-            }
-
-            const docDateValue = document.getElementById('docDate').value;
-            const validityDays = parseInt(document.getElementById('tc-validity').value) || 0;
-
-            let validDateFormatted = "";
-            if (docDateValue) {
-                const calculatedDate = new Date(docDateValue);
-                calculatedDate.setDate(calculatedDate.getDate() + validityDays);
-                validDateFormatted = formatDate(calculatedDate);
-            }
-
-            document.getElementById('out-ref').innerText = document.getElementById('refNo').value;
-            document.getElementById('out-date').innerText = formatDate(docDateValue);
-            document.getElementById('out-valid').innerText = validDateFormatted;
-
-            // Delivery Terms Logic
-            const deliveryType = document.getElementById('tc-delivery-type').value;
-            let deliveryText = "";
-            if (deliveryType === 'Custom') {
-                deliveryText = document.getElementById('tc-delivery-custom').value.trim() || "As mutually agreed";
-            } else {
-                const deliveryDays = document.getElementById('tc-delivery').value || 1;
-                deliveryText = `${deliveryDays} day(s) from the date of Purchase Order`;
-            }
-
-            // Payment Terms Logic
-            const paymentType = document.getElementById('tc-payment-type').value;
-            let paymentText = paymentType;
-            if (paymentType === 'Days from delivery') {
-                const payDays = document.getElementById('tc-payment-days').value || 15;
-                paymentText = `${payDays} Days from delivery`;
-            } else if (paymentType === 'Custom') {
-                paymentText = document.getElementById('tc-payment-custom').value.trim() || "As mutually agreed";
-            }
-
-            document.getElementById('out-tc-delivery').innerText = deliveryText;
-            document.getElementById('out-tc-payment').innerText = paymentText;
-            document.getElementById('out-tc-validity').innerText = validityDays;
-
-            const rows = document.querySelectorAll('.input-row');
-            const tableBody = document.getElementById('table-body');
-            tableBody.innerHTML = "";
-
-            let subtotal = 0;
-
-            rows.forEach((row, index) => {
-                const name = row.querySelector('.item-name').value || "Item " + (index + 1);
-                const qty = parseFloat(row.querySelector('.item-qty').value) || 0;
-                const exGst = parseFloat(row.querySelector('.item-exgst').value) || 0;
-
-                const totalItemAmountExGst = exGst * qty;
-                subtotal += totalItemAmountExGst;
-
-                const tr = document.createElement('tr');
-                tr.innerHTML = `
-                    <td class="text-center">${index + 1}</td>
-                    <td>${name}</td>
-                    <td class="text-center">${qty}</td>
-                    <td class="text-right">${formatCurrency(exGst)}</td>
-                    <td class="text-right">${formatCurrency(totalItemAmountExGst)}</td>
-                `;
-                tableBody.appendChild(tr);
-            });
-
-            const gstAmount = subtotal * 0.18;
-            const grandTotal = subtotal + gstAmount;
-
-            document.getElementById('out-subtotal').innerText = formatCurrency(subtotal);
-            document.getElementById('out-gst').innerText = formatCurrency(gstAmount);
-            document.getElementById('out-grandtotal').innerText = formatCurrency(grandTotal);
-        }
-
-        function downloadPDF() {
-            generatePreview();
-            const element = document.getElementById('print-area');
-            const appContainer = document.getElementById('app-container');
-
-            // Save the current serial number to localStorage on download
-            const refVal = document.getElementById('refNo').value;
-            const parts = refVal.split('/');
-            const currentSerial = parts[parts.length - 1];
-
-            if (!isNaN(currentSerial)) {
-                localStorage.setItem('insoft_last_serial', parseInt(currentSerial, 10));
-            }
-
-            appContainer.style.display = 'none';
-            window.scrollTo(0, 0);
-
-            const opt = {
-                margin:       10,
-                filename:     `${document.getElementById('docType').value.replace(' ', '_')}_${refVal.replace(/\//g, '-')}.pdf`,
-                image:        { type: 'jpeg', quality: 0.98 },
-                html2canvas:  { scale: 2, useCORS: true },
-                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
-            };
-
-            html2pdf().set(opt).from(element).save().then(() => {
-                appContainer.style.display = 'block';
-            });
-        }
-    </script>
+    <script src="js/quotation-generator.js"></script>
 </body>
 </html>

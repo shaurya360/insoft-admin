@@ -3,6 +3,7 @@
 //   https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js
 //   js/config.js  (generated from .env — see README)
 
+import { forgetSession, guardSession } from './session.js';
 const cfg = window.APP_CONFIG || {};
 
 function fatal(message) {
@@ -10,14 +11,15 @@ function fatal(message) {
   document.body.innerHTML = `
     <div class="card fatal">
       <h2 style="font-size:18px;margin-bottom:8px">Application not configured</h2>
-      <p class="muted" style="margin:0">${message}</p>
+      <p class="muted" style="margin:0"></p>
     </div>`;
+  document.querySelector('.fatal p').textContent = message;
   throw new Error(message);
 }
 
 if (!window.supabase?.createClient) fatal('Could not load the Supabase library. Check your internet connection and reload.');
 if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY || /YOUR_/.test(cfg.SUPABASE_URL + cfg.SUPABASE_ANON_KEY)) {
-  fatal('Missing Supabase settings. Create <code>.env</code> from <code>.env.example</code> and run <code>npm run config</code>.');
+  fatal('Missing Supabase settings. Create .env from .env.example and run npm run config.');
 }
 
 export const sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, {
@@ -59,7 +61,7 @@ export async function requireUser({ adminOnly = false } = {}) {
       location.replace('login.html?next=' + encodeURIComponent(currentPage()));
       return new Promise(() => {});
     }
-    fatal('Could not verify your access: ' + error.message + '. Check your connection and reload.');
+    fatal('Could not verify your access. Check your connection and reload.');
   }
   if (!myRole) {
     await sb.auth.signOut();
@@ -72,10 +74,12 @@ export async function requireUser({ adminOnly = false } = {}) {
     return new Promise(() => {});
   }
   sb.auth.onAuthStateChange((event, s) => {
-    if (event === 'SIGNED_OUT' || !s) location.replace('login.html');
+    if (event === 'SIGNED_OUT' || !s) leavePage();
+    else if (s.user.id !== session.user.id) leavePage();
   });
   document.documentElement.classList.remove('auth-pending');
   document.documentElement.dataset.role = role;
+  guardSession(() => logout('local'));
   return session;
 }
 
@@ -87,6 +91,23 @@ export function currentUser() {
   return session?.user ?? null;
 }
 
-export async function logout() {
-  try { await sb.auth.signOut(); } finally { location.replace('login.html'); }
+let leaving = false;
+function leavePage() {
+  if (leaving) return;
+  leaving = true;
+  document.documentElement.hidden = true;
+  window.dispatchEvent(new Event('session-ending'));
+  location.replace('login.html');
+}
+
+export async function logout(scope = 'global') {
+  if (leaving) return;
+  document.documentElement.hidden = true;
+  window.dispatchEvent(new Event('session-ending'));
+  try {
+    await Promise.race([sb.auth.signOut({ scope }), new Promise(resolve => setTimeout(resolve, 3000))]);
+  } finally {
+    forgetSession();
+    leavePage();
+  }
 }

@@ -36,6 +36,11 @@ function onOpen() {
     .addToUi();
 }
 
+function vendorCell(value) {
+  const text = String(value == null ? '' : value);
+  return /^\s*[=+@-]/.test(text) ? "'" + text : text;
+}
+
 function syncVendors() {
   const props = PropertiesService.getScriptProperties();
   const url = (props.getProperty('SUPABASE_URL') || '').trim().replace(/\/+$/, '');
@@ -45,7 +50,9 @@ function syncVendors() {
     throw new Error('Add SUPABASE_URL, SUPABASE_ANON_KEY and VENDOR_EXPORT_KEY under Project Settings → Script properties.');
   }
 
-  const res = UrlFetchApp.fetch(url + '/rest/v1/rpc/export_vendors', {
+  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(url)) throw new Error('Invalid Supabase URL.');
+  const res = UrlFetchApp.fetch(url.replace(/\/$/, '') + '/rest/v1/rpc/export_vendors', {
+    followRedirects: false,
     method: 'post',
     contentType: 'application/json',
     headers: { apikey: anon, Authorization: 'Bearer ' + anon },
@@ -53,7 +60,7 @@ function syncVendors() {
     muteHttpExceptions: true,
   });
   if (res.getResponseCode() !== 200) {
-    throw new Error('Vendor sync failed (' + res.getResponseCode() + '): ' + res.getContentText().slice(0, 200));
+    throw new Error('Vendor sync failed (' + res.getResponseCode() + ').');
   }
   const vendors = JSON.parse(res.getContentText());
 
@@ -88,13 +95,7 @@ function syncVendors() {
     ss.setActiveSheet(sheet);
   }
   const rows = vendors.map((v) => [
-    v.company || '',
-    v.owner_mobile || '',
-    v.address || '',
-    v.poc_name || '',
-    v.poc_phone || '',
-    v.categories || '',
-    v.brands || '',
+    ...[v.company, v.owner_mobile, v.address, v.poc_name, v.poc_phone, v.categories, v.brands].map(vendorCell),
     v.updated_at ? new Date(v.updated_at) : '',
   ]);
 

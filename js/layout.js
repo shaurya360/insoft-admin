@@ -33,7 +33,7 @@ export async function initShell(activeKey, { adminOnly = false } = {}) {
   shell.innerHTML = `
     <aside class="sidebar" id="sidebar" aria-label="Main navigation">
       <div class="brand">
-        <img src="logo.jpg" alt="" onerror="this.style.display='none'">
+        <img src="logo.jpg" alt="">
         <div><div class="brand-name">INSOFT TECHNOLOGY</div><div class="brand-sub">Admin</div></div>
       </div>
       <nav class="nav">${navHtml}</nav>
@@ -47,7 +47,7 @@ export async function initShell(activeKey, { adminOnly = false } = {}) {
       <header class="topbar">
         <button type="button" class="icon-btn" data-nav-open aria-label="Open menu">${ICONS.menu}</button>
         <a class="brand" href="dashboard.html" style="text-decoration:none;color:inherit">
-          <img src="logo.jpg" alt="" onerror="this.style.display='none'"><div class="brand-name">INSOFT Admin</div>
+          <img src="logo.jpg" alt=""><div class="brand-name">INSOFT Admin</div>
         </a>
         <div class="topbar-actions">
           <a class="icon-btn" href="dashboard.html" aria-label="Dashboard" title="Dashboard">${ICONS.home}</a>

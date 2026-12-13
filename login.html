@@ -19,7 +19,7 @@
   <script src="js/pwa.js" defer></script>
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/app.css">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
   <script src="js/config.js"></script>
   <script type="module" src="js/pages/login.js"></script>
 </head>
@@ -27,11 +27,11 @@
   <main class="login-page">
     <div class="card login-card">
       <div class="brand">
-        <img src="logo.jpg" alt="" onerror="this.style.display='none'">
+        <img src="logo.jpg" alt="">
       </div>
       <h1>INSOFT TECHNOLOGY</h1>
       <p class="sub">Sign in to the admin dashboard</p>
-      <form id="login-form" novalidate>
+      <form id="login-form" method="post" novalidate>
         <div class="field">
           <label for="email">Email</label>
           <input class="input" id="email" name="email" type="email" autocomplete="username" required autofocus>

@@ -6,3 +6,13 @@ dist/
 node_modules/
 .DS_Store
 .vercel
+.local-build/
+phone/out/
+*.p12
+*.jks
+*.keystore
+*.pass
+*.dpapi
+*.pem
+*.key
+*.apk

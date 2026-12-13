@@ -2,6 +2,7 @@
 //   node scripts/dev-server.mjs [port]
 import http from 'node:http';
 import fs from 'node:fs';
+import { publicFiles } from './public-files.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -13,13 +14,16 @@ const TYPES = {
   '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.json': 'application/json',
   '.webmanifest': 'application/manifest+json',
 };
-const PUBLIC = /^\/(index|login|dashboard|quotation|money|vendors|enquiries|offline)\.html$|^\/(logo\.jpg|manifest\.webmanifest|sw\.js)$|^\/(css|js|icons)\//;
+const { headers } = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
+const defaults = Object.fromEntries(headers[0].headers.map(({ key, value }) => [key, value]));
 
 http.createServer((req, res) => {
-  let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  let p;
+  try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname); }
+  catch { res.writeHead(400).end(); return; }
   if (p === '/') p = '/index.html';
   const file = path.join(root, p);
-  if (!PUBLIC.test(p) || !file.startsWith(root + path.sep)) {
+  if (!publicFiles.has(p.slice(1)) || !file.startsWith(root + path.sep)) {
     res.writeHead(404).end('Not found');
     return;
   }
@@ -27,8 +31,7 @@ http.createServer((req, res) => {
     if (err) { res.writeHead(404).end('Not found'); return; }
     res.writeHead(200, {
       'Content-Type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream',
-      'Cache-Control': 'no-store',
-      'X-Content-Type-Options': 'nosniff',
+      ...defaults,
     });
     res.end(buf);
   });

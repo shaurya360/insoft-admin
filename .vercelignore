@@ -3,3 +3,15 @@
 js/config.js
 dist
 node_modules
+.local-build
+phone
+*.p12
+*.jks
+*.keystore
+*.pass
+*.dpapi
+*.pem
+*.key
+*.apk
+supabase
+google-sheets
